@@ -290,6 +290,21 @@ def _spotify_loop(run, todo, recs, get):
 
 # --- Internet Archive ---------------------------------------------------
 
+def clock_seconds(v):
+    """archive.org file lengths come as seconds ("227.4") or clock time ("03:47", "1:02:03")."""
+    try:
+        return float(v or 0)
+    except ValueError:
+        pass
+    try:
+        secs = 0.0
+        for part in str(v).split(":"):
+            secs = secs * 60 + float(part)
+        return secs
+    except ValueError:
+        return 0.0
+
+
 def archive(keys, recs, limit):
     run = Runner("ia", keys, recs, limit)
     todo = run.todo(skip_if=("sp",), require=("sp",))
@@ -312,7 +327,7 @@ def archive(keys, recs, limit):
             meta = m.get("metadata", {})
             restricted = str(meta.get("access-restricted-item", "")).lower() == "true" or m.get("is_dark")
             run.cache[ck] = {"restricted": bool(restricted),
-                             "files": [[f["name"], f.get("title", ""), f.get("format", ""), float(f.get("length") or 0)]
+                             "files": [[f["name"], f.get("title", ""), f.get("format", ""), clock_seconds(f.get("length"))]
                                        for f in m.get("files", []) if "MP3" in f.get("format", "")]}
             time.sleep(0.3)
         return run.cache[ck]
